@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="en" class="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Suman Jabin A 3D</title>
+  <meta name="description" content="Interactive 3D portfolio of a Python developer and computer science student. Scroll to fly a camera through a WebGL world built with three.js." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Space+Grotesk:wght@400;500;600&family=Syne:wght@700;800&display=swap" />
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #e7e6e5;
+      --paper: #f5f4f3;
+      --ink: #0c0c0c;
+      --red: #d4373a;
+      --grey: #a9a8a6;
+      --fg: var(--ink);
+      --display: 'Syne', 'Arial Black', Impact, sans-serif;
+      --tech: 'Chakra Petch', 'Arial Narrow', sans-serif;
+      --body: 'Space Grotesk', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); height: 100%; overflow: hidden; }
+    html.night { background: var(--ink); --fg: var(--paper); }
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font: 14px var(--body);
+      background: transparent;
+      color: var(--fg);
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    img { max-width: 100%; }
+    [hidden]:not([hidden="until-found"]) { display: none !important; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+    ::selection { background: var(--red); color: var(--paper); }
+    .lab { font-family: var(--tech); font-weight: 600; text-transform: uppercase; letter-spacing: .16em; font-size: 11px; line-height: 1.4; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .fallback .sr { position: static; width: auto; height: auto; clip: auto; white-space: normal; padding: 96px 0; max-width: 640px; margin: auto; }
+
+    #stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+    #stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+    #boot { position: fixed; inset: 0; z-index: 100; background: var(--ink); display: grid; place-items: center; color: var(--paper); }
+    #boot span { font-family: 'Chakra Petch', 'Arial Narrow', sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; font-size: 12px; }
+
+    /* ---------- HUD ---------- */
+    .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: var(--fg); transition: color 1.2s ease .3s; }
+    .hud > * { pointer-events: auto; }
+    .brand { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 18px); display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+    .brand b { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: -.01em; text-transform: uppercase; }
+    .brand span { opacity: .6; }
+
+    .menuBtn { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 12px); width: 40px; height: 40px; }
+    .menuBtn svg { width: 100%; height: 100%; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+    .menuBtn:hover svg { transform: rotate(90deg); }
+    .menuPanel { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 60px); background: var(--paper); color: var(--ink); box-shadow: 0 14px 40px rgba(12, 12, 12, .25); padding: 10px 0; min-width: 200px; border-radius: 6px; }
+    .menuPanel button { display: flex; width: 100%; justify-content: space-between; gap: 24px; padding: 10px 20px; font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 20px; letter-spacing: -.02em; text-align: left; }
+    .menuPanel button span { font-family: var(--tech); font-size: 10px; letter-spacing: .16em; align-self: center; opacity: .55; }
+    .menuPanel button:hover, .menuPanel button.on { background: var(--red); }
+
+    .dots { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+    .dots button { position: relative; width: 10px; height: 10px; border: 1.5px solid currentColor; transition: background .3s, transform .3s; }
+    .dots button:hover { transform: scale(1.3); }
+    .dots button.on { background: var(--red); border-color: var(--red); }
+    .dots button i { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); white-space: nowrap; opacity: 0; pointer-events: none; font-style: normal; transition: opacity .25s; }
+    .dots button:hover i, .dots button:focus-visible i { opacity: 1; }
+
+    .panel { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: min(390px, calc(100% - 32px - 36px)); background: var(--paper); color: var(--ink); padding: 20px 22px; border-radius: 8px; box-shadow: 0 14px 40px rgba(12, 12, 12, .24); animation: pin .6s cubic-bezier(.2, .8, .2, 1) both; }
+    .panel .k { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; }
+    .panel .k::before { content: ""; width: 10px; height: 22px; background: var(--red); }
+    .panel p { margin: 0; font-size: 16px; line-height: 1.55; }
+    .panel .links { display: flex; flex-direction: column; margin-top: 8px; }
+    .panel .links a, .panel .links button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border-top: 1.5px solid var(--ink); padding: 11px 0; text-align: left; transition: padding .25s, color .2s; }
+    .panel .links a:hover, .panel .links button:hover { padding-left: 8px; color: var(--red); }
+    .panel .links .lab { font-size: 11.5px; opacity: 0.65; }
+    .panel .links span.v { font-size: 15px; font-weight: 600; word-break: break-word; }
+    .hint { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: .7; }
+    .hint i { display: block; width: 1.5px; height: 34px; background: currentColor; transform-origin: top; animation: drip 1.8s ease-in-out infinite; }
+
+    .detail { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: min(340px, calc(100% - 32px)); background: var(--ink); color: var(--paper); padding: 18px; border-radius: 6px; box-shadow: 0 18px 50px rgba(12, 12, 12, .35); animation: pin .5s cubic-bezier(.2, .8, .2, 1) both; z-index: 5; }
+    html.night .detail { background: var(--paper); color: var(--ink); }
+    .detail h3 { margin: 6px 0 10px; font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 40px; letter-spacing: -.04em; line-height: .85; }
+    .detail p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; opacity: .75; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; border: 1.5px solid currentColor; padding: 9px 14px; border-radius: 999px; transition: background .3s, color .3s, border-color .3s; }
+    .btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+    .detail .x { position: absolute; right: 12px; top: 10px; }
+    .toast { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 70px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 999px; pointer-events: none; animation: pinx .3s both; }
+    @keyframes pin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes pinx { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+    /* ---------- Cinematic Crimson Poster Hero (Reference-Matched) ---------- */
+    .hero-fs {
+      --rx: 0deg;
+      --ry: 0deg;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 4;
+      overflow: hidden;
+      perspective: 1400px;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 42%, rgba(168, 18, 24, 0.38) 0%, rgba(16, 4, 6, 0.84) 62%, #070405 100%),
+        linear-gradient(180deg, #190408 0%, #090506 52%, #150307 100%);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      color: #f5f4f3;
+    }
+    .hero-3d-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.22s ease-out;
+      will-change: transform;
+    }
+    /* Subtle cinematic film grain texture */
+    .hero-fs::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.055;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.6px, transparent 0.6px);
+      background-size: 3px 3px;
+    }
+    .hero-fs.is-away {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+    .hero-fs-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 96%, rgba(7, 4, 5, 0.94) 0%, rgba(7, 4, 5, 0) 50%),
+        linear-gradient(180deg, rgba(7, 4, 5, 0.58) 0%, rgba(7, 4, 5, 0) 24%, rgba(7, 4, 5, 0) 68%, rgba(7, 4, 5, 0.9) 100%);
+      pointer-events: none;
+      z-index: 3;
+    }
+    /* Top minimal header */
+    .poster-top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 22px);
+      left: max(32px, env(safe-area-inset-left, 0px));
+      right: max(84px, env(safe-area-inset-right, 0px));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      z-index: 6;
+    }
+    .poster-role-top {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--tech);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+    .poster-role-top .red-txt { color: #d4373a; }
+    .poster-role-top .white-txt { color: rgba(245, 244, 243, 0.88); }
+    .poster-avail {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--tech);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(245, 244, 243, 0.9);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .poster-avail:hover { color: #ffffff; }
+    .poster-avail .plus-red {
+      color: #d4373a;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    /* Giant deep-red PORTFOLIO behind portrait */
+    .poster-bg-word {
+      position: absolute;
+      left: 50%;
+      top: 31%;
+      transform: translate3d(-50%, -50%, -90px);
+      width: 100%;
+      text-align: center;
+      font-family: 'Anton', var(--display);
+      font-weight: 400;
+      font-size: clamp(120px, 26vw, 410px);
+      line-height: 0.82;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #c21b22 0%, #8e0f15 62%, #470609 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      opacity: 0.96;
+    }
+    /* Centered portrait with natural edge blend */
+    .poster-portrait-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translate3d(-50%, 0, 35px);
+      width: clamp(290px, 42vw, 560px);
+      height: clamp(430px, 93vh, 920px);
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+      -webkit-mask-image:
+        linear-gradient(180deg, transparent 0%, black 10%, black 76%, transparent 100%),
+        linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(180deg, transparent 0%, black 10%, black 76%, transparent 100%),
+        linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%);
+      mask-composite: intersect;
+    }
+    .poster-portrait-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 14%;
+      display: block;
+      filter: grayscale(100%) contrast(1.1) brightness(0.95);
+    }
+    /* Foreground Left Editorial Block */
+    .poster-left {
+      position: absolute;
+      left: max(36px, env(safe-area-inset-left, 0px));
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+      max-width: 470px;
+      z-index: 5;
+      transform: translateZ(60px);
+    }
+    .poster-script {
+      font-family: 'Dancing Script', cursive;
+      font-weight: 700;
+      font-size: clamp(32px, 3.6vw, 52px);
+      line-height: 1;
+      color: #d4373a;
+      margin-bottom: 4px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+    }
+    .poster-headline {
+      margin: 0;
+      font-family: 'Anton', var(--display);
+      font-weight: 400;
+      font-size: clamp(46px, 5.4vw, 84px);
+      line-height: 0.92;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #f5f4f3;
+      text-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    }
+    .poster-bio {
+      margin: 16px 0 22px;
+      font-family: var(--body);
+      font-size: clamp(14px, 1.08vw, 16.5px);
+      line-height: 1.55;
+      color: rgba(245, 244, 243, 0.84);
+      max-width: 390px;
+    }
+    .poster-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .hero-btn-primary,
+    .hero-btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-family: var(--tech);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .hero-btn-primary {
+      background: var(--red);
+      color: #ffffff;
+      border: 1.5px solid var(--red);
+    }
+    .hero-btn-primary:hover {
+      background: #e14245;
+      transform: translateY(-2px);
+    }
+    .hero-btn-ghost {
+      background: rgba(12, 12, 12, 0.45);
+      color: #f5f4f3;
+      border: 1.5px solid rgba(245, 244, 243, 0.5);
+      backdrop-filter: blur(8px);
+    }
+    .hero-btn-ghost:hover {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-2px);
+    }
+    /* Foreground Right Editorial Block */
+    .poster-right {
+      position: absolute;
+      right: max(76px, env(safe-area-inset-right, 0px));
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+      max-width: 280px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transform: translateZ(60px);
+    }
+    @keyframes posterWordDrift {
+      0% { letter-spacing: -0.025em; filter: brightness(0.92); }
+      100% { letter-spacing: 0.015em; filter: brightness(1.12); }
+    }
+    @keyframes portraitReveal {
+      0% { opacity: 0; transform: scale(1.06) translateY(24px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes heroFadeDown {
+      0% { opacity: 0; transform: translateY(-16px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes heroSlideLeft {
+      0% { opacity: 0; transform: translate3d(-24px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(calc(var(--hx) * 0.14), calc(var(--hy) * 0.1), 0); }
+    }
+    @keyframes heroSlideRight {
+      0% { opacity: 0; transform: translate3d(24px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(calc(var(--hx) * 0.14), calc(var(--hy) * 0.1), 0); }
+    }
+    .poster-tagline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--body);
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: rgba(245, 244, 243, 0.88);
+    }
+    .poster-star-badge {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1.4px solid rgba(245, 244, 243, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      color: #f5f4f3;
+    }
+    .poster-bullets {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .poster-bullets li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--body);
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(245, 244, 243, 0.9);
+    }
+    .poster-bullets li::before {
+      content: "+";
+      color: #d4373a;
+      font-family: var(--tech);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .hud.on-hero { color: #f5f4f3; }
+    @media (max-width: 900px) {
+      .poster-right { display: none; }
+      .poster-bg-word { top: 30%; font-size: clamp(86px, 24vw, 180px); }
+      .poster-portrait-wrap { width: min(360px, 78vw); height: 68vh; }
+      .poster-left {
+        left: 22px;
+        right: 22px;
+        bottom: 28px;
+        max-width: none;
+      }
+      .poster-avail { display: none; }
+    }
+    /* ---------- Interactive Python Elements Cursor ---------- */
+    #curDot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 220px;
+      height: 220px;
+      margin: -110px 0 0 -110px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 199;
+      background: radial-gradient(circle, rgba(212, 55, 58, 0.2) 0%, rgba(212, 55, 58, 0.05) 42%, transparent 72%);
+      mix-blend-mode: screen;
+      transform: translate3d(-200px, -200px, 0);
+      will-change: transform, opacity;
+      transition: opacity 0.25s ease;
+    }
+    .py-trail-token {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 201;
+      font-family: var(--tech);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: #f5f4f3;
+      text-shadow: 0 2px 10px rgba(212, 55, 58, 0.65);
+      transform: translate3d(-50%, -50%, 0);
+      user-select: none;
+      animation: pyTokenFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+    }
+    .py-trail-token.is-red {
+      color: #ff4f52;
+    }
+    html:not(.night) .py-trail-token {
+      color: #0c0c0c;
+      text-shadow: 0 2px 8px rgba(212, 55, 58, 0.25);
+    }
+    html:not(.night) .py-trail-token.is-red {
+      color: #d4373a;
+    }
+    @keyframes pyTokenFade {
+      0% { opacity: 0.95; transform: translate3d(-50%, -50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(-50%, calc(-50% - 26px), 0) scale(0.75); }
+    }
+    @media (pointer: coarse) {
+      #curDot, .py-trail-token { display: none !important; }
+    }
+    /* ---------- Smooth Scroll Progress Bar ---------- */
+    #scrollProg {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(245, 244, 243, 0.08);
+      z-index: 60;
+      pointer-events: none;
+    }
+    #scrollProg i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #b81920 0%, #d4373a 70%, #f5f4f3 100%);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    @media (max-width: 640px) {
+      .dots, .hint { display: none; }
+      .detail { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="boot"><span>Suman Jabin A · loading</span></div>
+  <div id="curDot" aria-hidden="true"></div>
+  <div id="scrollProg" aria-hidden="true"><i id="scrollProgBar"></i></div>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+  <script>
+const { useState, useEffect, useRef } = React;
+const html = htm.bind(React.createElement);
+const T = window.THREE;
+
+/* ============ EDIT YOUR CONTENT HERE ============ */
+const CONFIG = {
+  name: 'Suman Jabin A',
+  role: 'Aspiring Python Developer',
+  education: 'B.Tech Computer Science Engineering, 3rd Year',
+  intro: "I'm a 3rd-year B.Tech Computer Science Engineering student with a growing interest in Python development. Currently exploring Python, getting hands-on with coding, and expanding my understanding of hardware technologies. I’m driven by curiosity about how things work, experimenting with new tools, and exploring the technologies behind them.",
+  linkedin: 'https://www.linkedin.com/in/suman-jabin-a-b4630a289',
+  email: 'sumanjabin2005@gmail.com',
+  github: 'https://github.com/sumanjabin2020'
+};
+const PROJECTS = [
+  { id: 'pixellies',          title: 'Pixellies',     repo: CONFIG.github + '/pixellies',          desc: 'View source code and details on GitHub.', tone: 'paper' },
+  { id: 'afterbite',          title: 'Afterbite',     repo: CONFIG.github + '/afterbite',          desc: 'View source code and details on GitHub.', tone: 'ink' },
+  { id: 'a_long_cipher',      title: 'A Long Cipher', repo: CONFIG.github + '/a_long_cipher',      desc: 'View source code and details on GitHub.', tone: 'red' },
+  { id: 'tink_her_hack_temp', title: 'Tink-Her-Hack', repo: CONFIG.github + '/tink-her-hack-temp', desc: 'Application built for women safety.',     tone: 'paper' }
+];
+const SKILLS = [
+  { name: 'Python', kind: 'Language' },
+  { name: 'Git & GitHub', kind: 'Version control' },
+  { name: 'SQL', kind: 'Database' },
+  { name: 'Linux', kind: 'Operating system' }
+];
+/* ================================================= */
+
+const PHOTO = 'assets/suman-portrait.jpg';
+const SECTIONS = ['Home()', 'About()', 'Work()', 'Skills()', 'Contact()', 'Offline()'];
+const STOPS = [0, -40, -80, -120, -160, -200];
+const INK = 0x0c0c0c, PAPER = 0xf5f4f3, RED = 0xd4373a, BG = 0xe7e6e5;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------------------------------------------------------------- 3D */
+async function buildScene(mount, cb) {
+  try {
+    await Promise.race([
+      Promise.all([document.fonts.load('800 120px Syne'), document.fonts.load('600 40px "Chakra Petch"')]),
+      new Promise((r) => setTimeout(r, 2500))
+    ]);
+  } catch (e) {}
+
+  const photoImg = new Image();
+  await new Promise((r) => { photoImg.onload = r; photoImg.onerror = r; photoImg.src = PHOTO; });
+
+  let renderer;
+  try {
+    renderer = new T.WebGLRenderer({ antialias: true });
+  } catch (e) { return null; }
+  if (!renderer.getContext()) return null;
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  mount.appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
+
+  const scene = new T.Scene();
+  const dayBg = new T.Color(BG), nightBg = new T.Color(INK);
+  scene.background = nightBg.clone();
+  scene.fog = new T.Fog(INK, 18, 50);
+  const camera = new T.PerspectiveCamera(40, 1, 0.1, 400);
+
+  scene.add(new T.AmbientLight(0xffffff, 0.72));
+  const sun = new T.DirectionalLight(0xffffff, 0.5);
+  sun.position.set(4, 6, 8);
+  scene.add(sun);
+
+  const tints = [];
+  const tickers = [];
+  const hits = [];
+  const groups = STOPS.map((z) => { const g = new T.Group(); g.position.z = z; scene.add(g); return g; });
+
+  /* ---- helpers ---- */
+  function setTint(mat, tint) {
+    if (Array.isArray(tint)) { tints.push({ mat, d: new T.Color(tint[0]), n: new T.Color(tint[1]) }); mat.color.set(tint[1]); }
+    else mat.color.set(tint == null ? 0xffffff : tint);
+  }
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.anisotropy = 8; return t;
+  }
+  function rr(x, px, py, w, h, r) {
+    x.beginPath(); x.moveTo(px + r, py);
+    x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r);
+    x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath();
+  }
+  const adv = (x, ch, ls) => x.measureText(ch).width + ls;
+  const runW = (x, s, ls) => { let w = 0; for (const ch of s) w += adv(x, ch, ls); return w; };
+  function drawRun(x, s, px, py, outline, ls) {
+    for (const ch of s) { if (outline) x.strokeText(ch, px, py); else x.fillText(ch, px, py); px += adv(x, ch, ls); }
+    return px;
+  }
+  function typeMesh(runs, o) {
+    const size = o.size || 220, fam = o.family || 'Syne', wt = o.weight || 800;
+    const font = wt + ' ' + size + 'px ' + fam + ', "Arial Black", Impact, sans-serif';
+    const ls = (o.ls == null ? -0.03 : o.ls) * size;
+    const m = document.createElement('canvas').getContext('2d'); m.font = font;
+    const strs = runs.map((r) => r.t.toUpperCase());
+    const ws = strs.map((s) => runW(m, s, ls));
+    const pad = size * 0.15, W = Math.ceil(ws.reduce((a, b) => a + b, 0) + pad * 2), Hc = Math.ceil(size * 1.25);
+    const tex = canvasTex(W, Hc, (x) => {
+      x.font = font; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.strokeStyle = '#fff';
+      x.lineJoin = 'round'; x.lineWidth = Math.max(2, size * 0.022);
+      let cx = pad; runs.forEach((r, i) => { cx = drawRun(x, strs[i], cx, size, r.o, ls); });
+    });
+    const w = W / Hc * o.H;
+    const geo = new T.PlaneGeometry(w, o.H);
+    if (o.skew) { const k = Math.tan(o.skew); geo.applyMatrix4(new T.Matrix4().set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)); }
+    if (o.anchor === 'l') geo.translate(w / 2, 0, 0); else if (o.anchor === 'r') geo.translate(-w / 2, 0, 0);
+    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    setTint(mat, o.tint);
+    const mesh = new T.Mesh(geo, mat);
+    mesh.userData.w = w; mesh.userData.padW = pad / Hc * o.H;
+    return mesh;
+  }
+  const label = (text, H, anchor, tint, size) => typeMesh([{ t: text }], { H, anchor, tint, size: size || 120, family: '"Chakra Petch"', weight: 600, ls: 0.16 });
+  const TXT = [INK, PAPER];
+  function put(group, mesh, x, y, z) { mesh.position.set(x, y, z); group.add(mesh); return mesh; }
+  function reg(mesh, sec, onClick) { mesh.userData.sec = sec; mesh.userData.onClick = onClick; hits.push(mesh); }
+
+  const shadowTex = canvasTex(256, 320, (x) => {
+    x.shadowColor = '#000'; x.shadowBlur = 38; x.fillStyle = '#000'; rr(x, 64, 70, 128, 180, 18); x.fill();
+  });
+  function cardTex(s) {
+    const W = 640, H = 800;
+    return canvasTex(W, H, (x) => {
+      const bg = { paper: '#f5f4f3', ink: '#151515', red: '#d4373a' }[s.tone];
+      const fg = s.tone === 'ink' ? '#f5f4f3' : '#0c0c0c';
+      const ph = { paper: '#cdcbc9', ink: '#262626', red: '#b8292d' }[s.tone];
+      rr(x, 0, 0, W, H, 48); x.fillStyle = bg; x.fill();
+      x.fillStyle = fg;
+      if (s.kind === 'project') {
+        rr(x, 28, 28, W - 56, H - 190, 26); x.fillStyle = ph; x.fill();
+        x.save(); rr(x, 28, 28, W - 56, H - 190, 26); x.clip();
+        x.strokeStyle = fg; x.globalAlpha = 0.25; x.lineWidth = 2; x.beginPath();
+        x.moveTo(28, 28); x.lineTo(W - 28, H - 162); x.moveTo(W - 28, 28); x.lineTo(28, H - 162); x.stroke(); x.restore();
+        x.fillStyle = fg; x.font = '600 22px "Chakra Petch", sans-serif'; x.fillText('IMAGE PLACEHOLDER 4:5', 52, H - 184);
+        let tfs = 58;
+        x.font = '800 ' + tfs + 'px Syne, "Arial Black", sans-serif';
+        while (x.measureText(s.title.toUpperCase()).width > W - 210 && tfs > 26) {
+          tfs -= 2;
+          x.font = '800 ' + tfs + 'px Syne, "Arial Black", sans-serif';
+        }
+        x.fillText(s.title.toUpperCase(), 36, H - 66);
+        x.font = '600 22px "Chakra Petch", sans-serif'; x.textAlign = 'right'; x.fillText('GITHUB \u2197', W - 36, H - 70);
+      } else {
+        x.font = '600 24px "Chakra Petch", sans-serif'; x.fillText(s.label, 40, 70);
+        x.font = '800 290px Syne, "Arial Black", sans-serif'; x.fillText(s.big, 24, H - 56);
+      }
+    });
+  }
+  function makeCard(tex, w, h, parent, base, sec, onClick) {
+    const g = new T.Group();
+    const sh = new T.Mesh(new T.PlaneGeometry(w * 1.45, h * 1.4), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.38, depthWrite: false, color: 0x000000 }));
+    sh.position.set(0.12, -0.28, -0.06); g.add(sh);
+    const face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02 }));
+    g.add(face); parent.add(g);
+    g.userData.base = base; g.userData.hv = 0;
+    tickers.push((dt, t) => {
+      const b = g.userData.base;
+      const target = hoverObj === face ? 1 : 0;
+      g.userData.hv += (target - g.userData.hv) * Math.min(1, dt * 8);
+      const hv = g.userData.hv;
+      const bob = reduce ? 0 : Math.sin(t * 0.8 + b.x) * 0.08;
+      g.position.set(b.x, b.y + bob + hv * 0.25, b.z + hv * 1.4);
+      g.rotation.set(0, b.ry * (1 - hv), b.rz * (1 - hv));
+      g.scale.setScalar(1 + hv * 0.06);
+    });
+    if (onClick) reg(face, sec, onClick);
+    return g;
+  }
+  function plateTex(lab, value) {
+    const W = 1080, H = 360;
+    return canvasTex(W, H, (x) => {
+      rr(x, 0, 0, W, H, 38); x.fillStyle = '#f5f4f3'; x.fill();
+      x.fillStyle = '#d4373a'; x.fillRect(52, 54, 12, 34);
+      x.fillStyle = '#0c0c0c'; x.font = '700 36px "Chakra Petch", sans-serif';
+      x.fillText(lab.toUpperCase(), 80, 84);
+
+      const text = value;
+      const maxW = W - 104;
+      // Prefer large readable font: wrap long URLs / emails cleanly onto 2 lines instead of shrinking tiny!
+      let fs = 64;
+      x.font = '700 ' + fs + 'px "Space Grotesk", sans-serif';
+      if (x.measureText(text).width <= maxW) {
+        x.fillStyle = '#0c0c0c';
+        x.fillText(text, 52, 232);
+      } else {
+        fs = 52;
+        x.font = '700 ' + fs + 'px "Space Grotesk", sans-serif';
+        while (fs > 38 && x.measureText(text).width > maxW * 1.92) {
+          fs -= 2;
+          x.font = '700 ' + fs + 'px "Space Grotesk", sans-serif';
+        }
+        // Smart split at '/', '@', '-', or space
+        const mid = Math.floor(text.length / 2);
+        let split = -1;
+        for (let off = 0; off < 10; off++) {
+          for (const d of [mid - off, mid + off]) {
+            if (d > 4 && d < text.length - 4 && '/@- '.includes(text[d])) { split = d + (text[d] === ' ' ? 0 : 1); break; }
+          }
+          if (split !== -1) break;
+        }
+        if (split === -1) split = mid;
+        const l1 = text.slice(0, split).trim();
+        const l2 = text.slice(split).trim();
+        x.fillStyle = '#0c0c0c';
+        x.fillText(l1, 52, 198);
+        x.fillText(l2, 52, 266);
+      }
+    });
+  }
+  function makePlate(tex, w, h, parent, pos, rot, sec, onClick) {
+    const g = new T.Group();
+    const hot = new T.Mesh(new T.PlaneGeometry(w + 0.22, h + 0.22), new T.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0 }));
+    hot.position.z = -0.03; g.add(hot);
+    const face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02 }));
+    g.add(face); parent.add(g);
+    g.userData.hv = 0;
+    tickers.push((dt, t) => {
+      g.userData.hv += ((hoverObj === face ? 1 : 0) - g.userData.hv) * Math.min(1, dt * 8);
+      const hv = g.userData.hv, bob = reduce ? 0 : Math.sin(t * 0.9 + pos[0]) * 0.07;
+      g.position.set(pos[0], pos[1] + bob + hv * 0.2, pos[2] + hv * 1.1);
+      g.rotation.set(0, rot[0] * (1 - hv), rot[1] * (1 - hv));
+      hot.material.opacity = hv;
+    });
+    if (onClick) reg(face, sec, onClick);
+    return g;
+  }
+  const lambert = (c) => new T.MeshLambertMaterial({ color: c });
+
+  /* ================= 0 HOME ================= */
+  {
+    const g = groups[0];
+
+    // Full-screen subtle portrait backdrop (blurred/faded like the reference cover)
+    const natW = photoImg.naturalWidth || 720, natH = photoImg.naturalHeight || 900;
+    const cropX = Math.floor(natW * 0.16);
+    const cropW = Math.floor(natW * 0.68);
+    const bgPhotoTex = canvasTex(1280, 800, (ctx, cw, ch) => {
+      ctx.filter = 'grayscale(100%) blur(6px) contrast(1.06)';
+      // Cover-crop portrait across entire background frame
+      const imgAspect = cropW / natH;
+      const boxAspect = cw / ch;
+      let sx = cropX, sy = 0, sw = cropW, sh = natH;
+      if (imgAspect > boxAspect) {
+        sw = natH * boxAspect;
+        sx = cropX + (cropW - sw) / 2;
+      } else {
+        sh = cropW / boxAspect;
+        sy = Math.max(0, (natH - sh) * 0.2);
+      }
+      ctx.drawImage(photoImg, sx, sy, sw, sh, 0, 0, cw, ch);
+      ctx.filter = 'none';
+    });
+    const bgPhotoMat = new T.MeshBasicMaterial({ map: bgPhotoTex, transparent: true, opacity: 0.22, depthWrite: false });
+    const bgPhoto = new T.Mesh(new T.PlaneGeometry(24, 15), bgPhotoMat);
+    bgPhoto.position.set(0, 0.2, -3.2);
+    g.add(bgPhoto);
+
+    // Tall centered vertical 3D red pillar/monolith
+    const bar = new T.Mesh(new T.BoxGeometry(3.45, 9.4, 0.55), lambert(RED));
+    bar.position.set(0, 0.1, -0.8);
+    g.add(bar);
+    const barEdges = new T.LineSegments(new T.EdgesGeometry(bar.geometry), new T.LineBasicMaterial({ color: PAPER, transparent: true, opacity: 0.22 }));
+    bar.add(barEdges);
+
+    // Helper: create a live-rotating 3D twisting ribbon PORTFOLIO row (helical kinetic twist)
+    function ribbonType(runs, opts) {
+      const base = typeMesh(runs, { H: opts.H, size: 220, skew: opts.skew || 0, ls: -0.02, tint: TXT });
+      const w = base.userData.w;
+      const geo = new T.PlaneGeometry(w, opts.H, 64, 8);
+      const pos = geo.attributes.position;
+      const origX = new Float32Array(pos.count);
+      const origY = new Float32Array(pos.count);
+      for (let i = 0; i < pos.count; i++) {
+        origX[i] = pos.getX(i);
+        origY[i] = pos.getY(i);
+      }
+      const mat = base.material;
+      mat.side = T.DoubleSide;
+      const mesh = new T.Mesh(geo, mat);
+      const halfW = w / 2;
+      const phase = opts.phase || 0;
+      const twist = opts.twist || Math.PI * 0.9;
+      const ampY = opts.ampY || 0.36;
+      const ampZ = opts.ampZ || 0.85;
+      const speed = opts.speed || 0.75;
+
+      function updateTwist(t) {
+        const spin = reduce ? 0 : t * speed;
+        for (let i = 0; i < pos.count; i++) {
+          const x = origX[i];
+          const y = origY[i];
+          const u = x / halfW; // -1 .. +1
+          // Continuous 3D twist rotation around horizontal axis (like a rolling DNA ribbon)
+          const ang = u * twist + phase + spin;
+          // Gentle vertical S-wave spine
+          const spineY = Math.sin(u * Math.PI * 0.85 + phase * 0.6) * ampY;
+          const spineZ = Math.cos(u * Math.PI * 0.55) * ampZ;
+          // Keep letters readable while visibly rolling in 3D perspective
+          const rotY = y * Math.cos(ang);
+          const rotZ = y * Math.sin(ang);
+          pos.setY(i, spineY + rotY);
+          pos.setZ(i, spineZ + rotZ);
+        }
+        pos.needsUpdate = true;
+      }
+      updateTwist(0);
+      mesh.userData.updateTwist = updateTwist;
+      return mesh;
+    }
+
+    // Stacked twin 3D rotating PORTFOLIO ribbons twisting around the red monolith
+    const topRibbon = ribbonType([{ t: 'PORT' }, { t: 'FOLIO', o: 1 }], {
+      H: 1.72, skew: -0.16, phase: 0.2, twist: Math.PI * 0.72, ampY: 0.34, ampZ: 0.72, speed: 0.82
+    });
+    topRibbon.position.set(0, 1.02, 0.9);
+    g.add(topRibbon);
+
+    const botRibbon = ribbonType([{ t: 'PORT', o: 1 }, { t: 'FOLIO' }], {
+      H: 1.72, skew: -0.16, phase: 0.2 + Math.PI * 0.95, twist: Math.PI * 0.72, ampY: 0.34, ampZ: 0.72, speed: 0.82
+    });
+    botRibbon.position.set(0, -0.92, 1.25);
+    g.add(botRibbon);
+
+    tickers.push((dt, t) => {
+      const m = reduce ? 0 : Math.sin(t * 0.55);
+      topRibbon.userData.updateTwist(t);
+      botRibbon.userData.updateTwist(t);
+      bar.rotation.y = (reduce ? 0 : Math.sin(t * 0.42) * 0.14) + px * 0.12;
+      topRibbon.rotation.x = py * 0.08 + m * 0.03;
+      topRibbon.rotation.y = px * 0.12;
+      botRibbon.rotation.x = py * 0.08 - m * 0.03;
+      botRibbon.rotation.y = px * 0.12;
+      bgPhoto.position.x = -px * 0.6;
+      bgPhoto.position.y = 0.2 - py * 0.35;
+      bgPhotoMat.opacity = 0.18 + (1 - nightK) * 0.08;
+    });
+
+    // Reference editorial framing: WELCOME / TO MY, side arrows, name/role, 8-point + crosshair grid
+    put(g, label('WELCOME', 0.42, 'l', TXT), -8.4, 4.75, 0.4);
+    put(g, label('TO MY', 0.42, 'l', TXT), -8.4, 4.2, 0.4);
+    put(g, label('▸', 0.4, 'c', TXT), -8.65, 0.05, 0.5);
+    put(g, label('◂', 0.4, 'c', TXT), 8.25, 0.05, 0.5);
+    put(g, label(CONFIG.name, 0.32, 'l', TXT), -8.4, -3.25, 0.4);
+    put(g, label(CONFIG.role, 0.32, 'r', TXT), 6.9, -4.45, 0.4);
+
+    // 4-column registration crosshairs (+) matching the reference image
+    const crossX = [-9.2, -3.1, 3.1, 9.2];
+    const crossY = [5.35, -5.05];
+    crossY.forEach((y) => crossX.forEach((x) => put(g, label('+', 0.32, 'c', TXT), x, y, 0.2)));
+
+    const sp = (spec) => cardTex(spec);
+    const pTex = PROJECTS.map((p) => sp({ kind: 'project', title: p.title, tone: p.tone }));
+    g.userData.pTex = pTex;
+  }
+
+  /* ================= 1 ABOUT ================= */
+  {
+    const g = groups[1];
+    put(g, typeMesh([{ t: 'About', o: 1 }], { H: 4.2, size: 300, anchor: 'l', tint: TXT }), -8.6, 3.7, -2.2);
+    put(g, typeMesh([{ t: 'Computer Science' }], { H: 1.1, size: 200, anchor: 'l', tint: TXT }), -8.6, 0.9, 0.3);
+    put(g, typeMesh([{ t: 'Engineering Student' }], { H: 1.1, size: 200, anchor: 'l', tint: TXT }), -8.6, -0.3, 0.3);
+    put(g, typeMesh([{ t: 'Building with ' }, { t: 'Python', o: 1 }], { H: 1.1, size: 200, anchor: 'l', tint: TXT }), -8.6, -1.5, 0.3);
+
+    [['Name', CONFIG.name, -5.4, 0.08], ['Role', CONFIG.role, 0.1, 0], ['Education', 'B.Tech CSE · 3rd Year', 5.6, -0.08]].forEach(([l, v, x, ry], i) => {
+      makePlate(plateTex(l, v), 5.1, 1.7, g, [x, -3.2, 0.25 - i * 0.1], [ry, (i - 1) * -0.03], 1);
+    });
+  }
+
+  /* ================= 2 WORK ================= */
+  {
+    const g = groups[2];
+    put(g, typeMesh([{ t: 'Work' }], { H: 3.1, size: 300, anchor: 'c', tint: TXT }), 0, 4.35, -2.6);
+    const pTex = groups[0].userData.pTex;
+    // Balanced 2x2 grid for 4 large readable project cards
+    const pos = [
+      [-2.5,  0.95, 0.25,  0.09,  0.012],
+      [ 2.5,  0.95, 0.25, -0.09, -0.012],
+      [-2.5, -2.65, 0.45,  0.09,  0.012],
+      [ 2.5, -2.65, 0.45, -0.09, -0.012]
+    ];
+    PROJECTS.forEach((p, i) => {
+      const [x, y, z, ry, rz] = pos[i];
+      makeCard(pTex[i], 4.15, 3.25, g, { x, y, z, rz, ry }, 2, () => cb.onProject(p));
+    });
+  }
+
+  /* ================= 3 SKILLS ================= */
+  {
+    const g = groups[3];
+    put(g, typeMesh([{ t: 'Skills', o: 1 }], { H: 3.6, size: 300, anchor: 'c', tint: TXT }), 0, 4.1, -3.2);
+    put(g, label('Skills', 0.42, 'l', TXT), -8.5, 5.1, 0.3);
+    const tones = [[INK, PAPER], [RED, INK], [PAPER, INK], [INK, PAPER]];
+    SKILLS.forEach((s, i) => {
+      const grp = new T.Group(); g.add(grp);
+      const slab = new T.Mesh(new T.BoxGeometry(11.8, 1.5, 0.7), lambert(tones[i][0]));
+      grp.add(slab);
+      put(grp, typeMesh([{ t: s.name }], { H: 0.92, size: 200, anchor: 'l', tint: tones[i][1] }), -5.4, 0, 0.37);
+      put(grp, label(s.kind, 0.28, 'r', tones[i][1], 100), 5.4, 0, 0.37);
+      const baseX = i % 2 ? 1.1 : -1.1, baseY = 1.55 - i * 1.85;
+      slab.userData.hv = 0;
+      tickers.push((dt, t) => {
+        slab.userData.hv += ((hoverObj === slab ? 1 : 0) - slab.userData.hv) * Math.min(1, dt * 7);
+        const hv = slab.userData.hv, bob = reduce ? 0 : Math.sin(t * 0.7 + i) * 0.06;
+        grp.position.set(baseX + hv * (i % 2 ? -1.4 : 1.4), baseY + bob, 0.2 + hv * 0.9);
+        grp.rotation.y = (i % 2 ? -0.1 : 0.1) * (1 - hv * 0.6);
+      });
+      reg(slab, 3, null);
+    });
+  }
+
+  /* ================= 4 CONTACT ================= */
+  {
+    const g = groups[4];
+    put(g, typeMesh([{ t: 'Get in' }], { H: 2.0, size: 220, anchor: 'l', tint: TXT }), -8.6, 4.15, 0.3);
+    put(g, typeMesh([{ t: 'Touch', o: 1 }], { H: 2.0, size: 220, anchor: 'l', tint: TXT }), -8.6, 2.25, 0.7);
+    const tall = new T.Mesh(new T.BoxGeometry(2.5, 5.4, 0.8), lambert(RED));
+    tall.position.set(6.9, 3.15, -1); g.add(tall);
+    const vt = label(CONFIG.name, 0.44, 'c', INK, 110);
+    vt.rotation.z = -Math.PI / 2; vt.position.set(0, 0.35, 0.41); tall.add(vt);
+    tickers.push((dt, t) => { tall.rotation.y = reduce ? -0.3 : Math.sin(t * 0.4) * 0.35; });
+
+    const items = [
+      ['LinkedIn', 'linkedin.com/in/suman-jabin-a-b4630a289', -5.7, 'linkedin'],
+      ['Email', CONFIG.email, 0.1, 'email'],
+      ['GitHub', CONFIG.github.replace('https://', ''), 5.9, 'github']
+    ];
+    items.forEach(([l, v, x, id], i) => {
+      makePlate(plateTex(l, v), 5.5, 1.83, g, [x, -0.55, 0.35 - Math.abs(i - 1) * 0.22], [(1 - i) * 0.08, (1 - i) * 0.02], 4,
+        () => (id === 'email' ? cb.copyEmail() : cb.openLink(id)));
+    });
+  }
+
+  /* ================= 5 OFFLINE ================= */
+  let night = true, lit = true, nightK = 1, litTimer = 0;
+  const btnState = { ring: null };
+  {
+    const g = groups[5];
+    const H = 2.4, k = H / 2.8, half = k;
+    const pm = typeMesh([{ t: 'P' }], { H, size: 260, anchor: 'r', tint: TXT });
+    const rm = typeMesh([{ t: 'RTFOLIO' }], { H, size: 260, anchor: 'l', tint: TXT });
+    const pw = pm.userData.w - pm.userData.padW * 2, rw = rm.userData.w - rm.userData.padW * 2;
+    const shift = -((half + rw) - (half + pw)) / 2;
+    put(g, pm, -half + pm.userData.padW + shift, 0.7, 0);
+    put(g, rm, half - rm.userData.padW + shift, 0.7, 0);
+
+    const btn = new T.Group(); btn.position.set(shift, 0.74, 0.1); btn.scale.setScalar(k); g.add(btn);
+    const mk = () => new T.MeshLambertMaterial({ color: INK });
+    const gap = Math.PI * 2 * 0.18;
+    const ring = new T.Mesh(new T.TorusGeometry(0.7, 0.17, 16, 64, Math.PI * 2 - gap), mk());
+    ring.rotation.z = Math.PI / 2 + gap / 2; btn.add(ring);
+    const stem = new T.Mesh(new T.BoxGeometry(0.2, 0.62, 0.2), mk()); stem.position.y = 0.3; btn.add(stem);
+    const hit = new T.Mesh(new T.CircleGeometry(1.15, 32), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hit.position.z = 0.2; btn.add(hit);
+    const pulse = new T.Mesh(new T.RingGeometry(0.98, 1.02, 64), new T.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    btn.add(pulse);
+    const redLight = new T.PointLight(RED, 0, 14); redLight.position.set(shift, 0.74, 3); g.add(redLight);
+
+    const hintOn = label('Press the O for light mode', 0.38, 'c', TXT);
+    const hintOff = label('Light mode · Press O for dark mode', 0.38, 'c', TXT); hintOff.visible = false;
+    put(g, hintOn, 0, -1.5, 0.3); put(g, hintOff, 0, -1.5, 0.3);
+    put(g, label('\u00A9 2026 ' + CONFIG.name, 0.34, 'l', TXT), -8.5, -3.0, 0.3);
+    put(g, label(CONFIG.role, 0.34, 'r', TXT), 8.5, -3.0, 0.3);
+
+    function toggle() {
+      clearTimeout(litTimer);
+      night = !night; lit = false;
+      hintOn.visible = night; hintOff.visible = !night;
+      cb.onNight(night, false);
+      if (night) litTimer = setTimeout(() => { lit = true; cb.onNight(true, true); }, reduce ? 0 : 1200);
+    }
+    reg(hit, 5, toggle);
+    btnState.toggle = toggle;
+
+    tickers.push((dt, t) => {
+      const hv = hoverObj === hit ? 1 : 0;
+      btn.scale.setScalar(btn.scale.x + ((k * (1 + hv * 0.08)) - btn.scale.x) * Math.min(1, dt * 8));
+      const col = lit ? RED : night ? PAPER : INK;
+      [ring, stem].forEach((m) => { m.material.color.set(col); m.material.emissive.set(lit ? 0x6b1214 : 0x000000); });
+      redLight.intensity += ((lit ? 3 : 0) - redLight.intensity) * Math.min(1, dt * 4);
+      const pk = reduce ? 0.4 : (t * 0.6) % 1;
+      pulse.scale.setScalar(1 + pk * 1.1);
+      pulse.material.opacity = (lit ? 0.5 : 0.35) * (1 - pk);
+      pulse.material.color.set(col);
+    });
+  }
+
+  /* ---- techy 3D perspective grid corridor + drifting depth cues ---- */
+  {
+    const floorGrid = new T.GridHelper(260, 52, RED, 0x7a7a7a);
+    floorGrid.position.set(0, -6.8, -100);
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = 0.24;
+    scene.add(floorGrid);
+
+    const ceilGrid = new T.GridHelper(260, 52, 0x7a7a7a, 0x7a7a7a);
+    ceilGrid.position.set(0, 7.6, -100);
+    ceilGrid.material.transparent = true;
+    ceilGrid.material.opacity = 0.1;
+    scene.add(ceilGrid);
+
+    // Subtle corridor wireframe portals between stations
+    const portalGeo = new T.EdgesGeometry(new T.PlaneGeometry(24, 14.4));
+    for (let z = 10; z >= -210; z -= 20) {
+      const pMat = new T.LineBasicMaterial({ color: z % 40 === 0 ? RED : 0x666666, transparent: true, opacity: z % 40 === 0 ? 0.22 : 0.12 });
+      const portal = new T.LineSegments(portalGeo, pMat);
+      portal.position.set(0, 0.4, z);
+      scene.add(portal);
+    }
+
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const n = 450, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 90; pos[i * 3 + 1] = (rnd() - 0.5) * 50; pos[i * 3 + 2] = 30 - rnd() * 280; }
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3));
+    var stars = new T.Points(sg, new T.PointsMaterial({ size: 0.14, color: 0xffffff, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+    scene.add(stars);
+  }
+
+  /* ---- layout / resize ---- */
+  let D = 15, aspect = 1.78;
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = '100%';
+    aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
+    const s = clamp(aspect / 1.2, 0.6, 1);
+    groups.forEach((g) => { g.userData.baseScale = s; g.scale.setScalar(s); });
+    D = Math.max(14.5, (9.6 * s) / (Math.tan(T.MathUtils.degToRad(20)) * aspect));
+  }
+  resize(); window.addEventListener('resize', resize);
+
+  /* ---- pointer ---- */
+  const ndc = new T.Vector2(9, 9), ray = new T.Raycaster();
+  let hoverObj = null, px = 0, py = 0, tpx = 0, tpy = 0, uNow = 0;
+  window.addEventListener('pointermove', (e) => {
+    tpx = e.clientX / window.innerWidth * 2 - 1; tpy = -(e.clientY / window.innerHeight * 2 - 1);
+    if (e.target === canvas) ndc.set(tpx, tpy); else ndc.set(9, 9);
+  });
+  function pick() {
+    if (ndc.x > 2) { hoverObj = null; return; }
+    ray.setFromCamera(ndc, camera);
+    const list = hits.filter((h) => Math.abs(h.userData.sec - uNow) < 0.75);
+    const r = ray.intersectObjects(list, false);
+    hoverObj = r.length ? r[0].object : null;
+  }
+  canvas.addEventListener('click', (e) => {
+    ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight * 2 - 1));
+    pick();
+    if (hoverObj && hoverObj.userData.onClick) hoverObj.userData.onClick();
+  });
+
+  /* ---- discrete 1-station-per-scroll controller (no runaway scrolling) ---- */
+  let last = performance.now(), time = 0, pCur = 0, targetStation = 0, lastActive = -1, raf = 0;
+  let scrollLock = false, touchStartY = 0;
+  const N = STOPS.length;
+
+  function stepStation(delta) {
+    if (scrollLock) return;
+    const next = clamp(targetStation + delta, 0, N - 1);
+    if (next === targetStation) return;
+    targetStation = next;
+    scrollLock = true;
+    setTimeout(() => { scrollLock = false; }, 680);
+  }
+
+  window.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaY) < 14) return;
+    stepStation(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+
+  window.addEventListener('touchstart', (e) => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  window.addEventListener('touchend', (e) => {
+    const dy = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(dy) > 42) stepStation(dy > 0 ? 1 : -1);
+  }, { passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stepStation(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); stepStation(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); targetStation = 0; }
+    else if (e.key === 'End') { e.preventDefault(); targetStation = N - 1; }
+  });
+
+  const dwell = (t) => { const s = clamp(t, 0, 1); return s * s * (3 - 2 * s); };
+  const progBarEl = document.getElementById('scrollProgBar');
+
+  /* ---- Interactive Python Elements Trail Cursor ---- */
+  const curDot = document.getElementById('curDot');
+  const PY_TOKENS = ['def', 'py', '()', '{}', '[]', 'import', 'self', 'True', '=>', '#py', 'for', 'len()'];
+  let curTx = -200, curTy = -200, domHover = false;
+  let lastTokenX = -999, lastTokenY = -999, lastTokenTime = 0, pyIdx = 0;
+
+  function spawnPyToken(x, y) {
+    if (reduce) return;
+    const el = document.createElement('span');
+    el.className = 'py-trail-token' + (pyIdx % 2 === 0 ? ' is-red' : '');
+    el.textContent = PY_TOKENS[pyIdx % PY_TOKENS.length];
+    pyIdx++;
+    const jx = (Math.random() - 0.5) * 20;
+    const jy = (Math.random() - 0.5) * 16;
+    el.style.left = `${x + jx}px`;
+    el.style.top = `${y + jy}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 860);
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    curTx = e.clientX;
+    curTy = e.clientY;
+    if (curDot) curDot.style.transform = `translate3d(${curTx}px, ${curTy}px, 0)`;
+    domHover = Boolean(e.target && e.target.closest && e.target.closest('a, button, [role="button"], .poster-avail'));
+    const now = performance.now();
+    const dist = Math.hypot(curTx - lastTokenX, curTy - lastTokenY);
+    if (dist > 34 && now - lastTokenTime > 70) {
+      lastTokenX = curTx;
+      lastTokenY = curTy;
+      lastTokenTime = now;
+      spawnPyToken(curTx, curTy);
+    }
+  });
+  window.addEventListener('pointerleave', () => {
+    if (curDot) curDot.style.opacity = '0';
+  });
+  window.addEventListener('pointerenter', () => {
+    if (curDot) curDot.style.opacity = '1';
+  });
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    const pT = targetStation / (N - 1);
+    pCur += (pT - pCur) * (reduce ? 1 : Math.min(1, dt * 4.2));
+    if (progBarEl) progBarEl.style.transform = `scaleX(${Math.max(0.04, pCur)})`;
+    const u = pCur * (N - 1); uNow = u;
+    const i = Math.min(Math.floor(u), N - 2), e = dwell(u - i);
+    const z = STOPS[i] + (STOPS[i + 1] - STOPS[i]) * e;
+    const sway = reduce ? 0 : Math.sin(e * Math.PI) * 2.2 * (i % 2 ? -1 : 1);
+    const vel = pT - pCur;
+    px += (tpx - px) * Math.min(1, dt * 4.5); py += (tpy - py) * Math.min(1, dt * 4.5);
+    camera.position.set(sway + px * 1.15, 0.4 + py * 0.65, z + D + (reduce ? 0 : Math.abs(vel) * 14));
+    camera.lookAt(sway * 0.35 + px * 0.45, 0.3 + py * 0.25, z - 20);
+    camera.rotation.z = reduce ? 0 : -sway * 0.012 - px * 0.008;
+
+    // Smooth entrance reveal + layered parallax per 3D station
+    groups.forEach((g, idx) => {
+      const dist = Math.abs(idx - u);
+      const reveal = reduce ? 1 : clamp(1 - Math.max(0, dist - 0.15) * 0.85, 0.72, 1);
+      g.rotation.y = px * 0.055;
+      g.rotation.x = -py * 0.025;
+      const baseScale = g.userData.baseScale || 1;
+      g.scale.setScalar(baseScale * (0.94 + 0.06 * reveal));
+      g.position.y = (1 - reveal) * -1.4;
+    });
+
+    const a = targetStation;
+    if (a !== lastActive) { lastActive = a; cb.onActive(a); }
+
+    const target = night ? 1 : 0;
+    nightK += (target - nightK) * Math.min(1, dt * (night ? 2.2 : 3));
+    scene.background.copy(dayBg).lerp(nightBg, nightK);
+    scene.fog.color.copy(scene.background);
+    tints.forEach((t) => { t.mat.color.copy(t.d).lerp(t.n, nightK); });
+    stars.material.opacity = nightK * 0.9;
+
+    pick();
+    const isHit3D = Boolean(hoverObj && hoverObj.userData.onClick);
+    canvas.style.cursor = isHit3D ? 'pointer' : 'default';
+    document.body.classList.toggle('cur-hover', domHover || isHit3D);
+
+    tickers.forEach((f) => f(dt, time));
+    renderer.render(scene, camera);
+  }
+  raf = requestAnimationFrame(frame);
+
+  return {
+    goTo(i) {
+      targetStation = clamp(i, 0, N - 1);
+    },
+    toggleNight() { btnState.toggle(); }
+  };
+}
+
+/* ---------------------------------------------------------------- UI */
+function MenuIcon({ open }) {
+  return html`
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" />
+      ${open ? html`<path d="M13 13L27 27M27 13L13 27" />`
+        : html`<path d="M20 9L31 20L20 31L9 20Z" /><circle cx="20" cy="20" r="2.6" fill="currentColor" stroke="none" />`}
+    </svg>`;
+}
+
+function Panel({ active, night, lit, copy }) {
+  const body = [
+    html`<p>Scroll to fly through the portfolio.</p>`,
+    html`<p>I'm a third-year B.Tech student in Computer Science Engineering. I'm interested in software development and enjoy building practical applications with Python.</p>`,
+    html`<p>Four projects: Pixellies, Afterbite, A Long Cipher and Tink-Her-Hack. Select a card for details & GitHub link.</p>`,
+    html`<p>${SKILLS.map((s) => s.name).join(' · ')}</p>`,
+    html`<div>
+      <div className="links">
+        <a href=${CONFIG.linkedin} target="_blank" rel="noopener"><span className="lab">LinkedIn ↗</span><span className="v">linkedin.com/in/suman-jabin-a-b4630a289</span></a>
+        <button onClick=${copy}><span className="lab">Email · Click to copy</span><span className="v">${CONFIG.email}</span></button>
+        <a href=${CONFIG.github} target="_blank" rel="noopener"><span className="lab">GitHub ↗</span><span className="v">${CONFIG.github.replace('https://', '')}</span></a>
+      </div>
+    </div>`,
+    html`<p>${night ? 'Dark mode active. Press the O to switch to white mode.' : 'White mode active. Press the O to switch back to dark mode.'}</p>`
+  ][active];
+  return html`
+    <aside className="panel" key=${active} aria-live="polite">
+      <div className="k lab">${SECTIONS[active]} <span style=${{ opacity: 0.5 }}>${active + 1}/${SECTIONS.length}</span></div>
+      ${body}
+    </aside>`;
+}
+
+function App() {
+  const [active, setActive] = useState(0);
+  const [night, setNight] = useState(true);
+  const [lit, setLit] = useState(true);
+  const [proj, setProj] = useState(null);
+  const [menu, setMenu] = useState(false);
+  const [toast, setToast] = useState('');
+  const [fallback, setFallback] = useState(false);
+  const api = useRef(null), mount = useRef(null), tt = useRef(0);
+
+  const say = (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 1600); };
+  const copyEmail = async () => {
+    try { await navigator.clipboard.writeText(CONFIG.email); say('Email copied'); }
+    catch (e) { say(CONFIG.email); }
+  };
+
+  useEffect(() => {
+    let dead = false;
+    buildScene(mount.current, {
+      onActive: setActive,
+      onProject: (p) => { setProj(p); setMenu(false); },
+      onNight: (n, l) => { setNight(n); setLit(l); document.documentElement.classList.toggle('night', n); },
+      openLink: (id) => { const a = document.getElementById('lnk-' + id); if (a) a.click(); },
+      copyEmail
+    }).then((a) => {
+      if (dead) return;
+      if (!a) setFallback(true); else api.current = a;
+      const b = document.getElementById('boot'); if (b) b.remove();
+    }).catch(() => { setFallback(true); const b = document.getElementById('boot'); if (b) b.remove(); });
+    const k = (e) => { if (e.key === 'Escape') { setMenu(false); setProj(null); } };
+    window.addEventListener('keydown', k);
+    return () => { dead = true; window.removeEventListener('keydown', k); };
+  }, []);
+
+  const go = (i) => { setMenu(false); if (api.current) api.current.goTo(i); };
+
+  return html`
+    <div className=${fallback ? 'fallback' : ''}>
+      <div id="stage" ref=${mount} aria-hidden="true"></div>
+
+      <div className="sr">
+        <h1>${CONFIG.name}, ${CONFIG.role}</h1>
+        <p>${CONFIG.education}. ${CONFIG.intro}</p>
+        <h2>Projects</h2>
+        <ul>${PROJECTS.map((p) => html`<li key=${p.id}>${p.title}: <a href=${p.repo} target="_blank" rel="noopener">GitHub</a></li>`)}</ul>
+        <h2>Skills</h2>
+        <ul>${SKILLS.map((s) => html`<li key=${s.name}>${s.name}</li>`)}</ul>
+        <h2>Contact</h2>
+        <ul>
+          <li><a id="lnk-linkedin" href=${CONFIG.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+          <li>${CONFIG.email}</li>
+          <li><a id="lnk-github" href=${CONFIG.github} target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
+      </div>
+
+      ${!fallback && html`
+      <section
+        className=${'hero-fs' + (active !== 0 ? ' is-away' : '')}
+        aria-label="Introduction"
+        onPointerMove=${(e) => {
+          const nx = e.clientX / window.innerWidth - 0.5;
+          const ny = e.clientY / window.innerHeight - 0.5;
+          e.currentTarget.style.setProperty('--ry', (nx * 9).toFixed(2) + 'deg');
+          e.currentTarget.style.setProperty('--rx', (-ny * 6.5).toFixed(2) + 'deg');
+        }}
+        onPointerLeave=${(e) => {
+          e.currentTarget.style.setProperty('--ry', '0deg');
+          e.currentTarget.style.setProperty('--rx', '0deg');
+        }}
+      >
+        <div className="hero-3d-stage">
+        <header className="poster-top">
+          <div className="poster-role-top">
+            <span className="red-txt">ASPIRING PYTHON DEVELOPER</span>
+            <span className="white-txt">B.TECH CSE · 3RD YEAR</span>
+          </div>
+          <button className="poster-avail" type="button" onClick=${() => go(4)}>
+            <span>AVAILABLE FOR PROJECTS</span>
+            <span className="plus-red">+</span>
+          </button>
+        </header>
+
+        <div className="poster-bg-word" aria-hidden="true">PORTFOLIO</div>
+
+        <div className="poster-portrait-wrap">
+          <img
+            src="assets/suman-portrait-clean.jpg"
+            alt=${CONFIG.name}
+            className="poster-portrait-img"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+
+        <div className="hero-fs-scrim" aria-hidden="true"></div>
+
+        <div className="poster-left">
+          <div className="poster-script">Hello, I'm</div>
+          <h1 className="poster-headline">SUMAN JABIN A<br />ASPIRING PYTHON DEV</h1>
+          <p className="poster-bio">
+            I'm a 3rd-year B.Tech Computer Science Engineering student with a growing interest in Python development. Currently exploring Python, getting hands-on with coding, and expanding my understanding of hardware technologies. I’m driven by curiosity about how things work, experimenting with new tools, and exploring the technologies behind them.
+          </p>
+          <div className="poster-cta-row">
+            <button className="hero-btn-primary" type="button" onClick=${() => go(2)}>Explore Work →</button>
+            <button className="hero-btn-ghost" type="button" onClick=${() => go(4)}>Get in Touch</button>
+          </div>
+        </div>
+
+        <aside className="poster-right" aria-label="Focus areas">
+          <ul className="poster-bullets">
+            <li>Python Development</li>
+            <li>SQL & Databases</li>
+            <li>Git, GitHub & Linux</li>
+          </ul>
+        </aside>
+        </div>
+      </section>`}
+
+      ${!fallback && html`
+      <div className=${'hud' + (active === 0 ? ' on-hero' : '')}>
+        <button className="menuBtn" aria-label=${menu ? 'Close menu' : 'Open menu'} aria-expanded=${menu} onClick=${() => setMenu(!menu)}><${MenuIcon} open=${menu} /></button>
+        ${menu && html`
+          <nav className="menuPanel" aria-label="Sections">
+            ${SECTIONS.map((s, i) => html`<button key=${s} className=${i === active ? 'on' : ''} onClick=${() => go(i)}>${s}<span>${i + 1}/${SECTIONS.length}</span></button>`)}
+          </nav>`}
+        <nav className="dots" aria-label="Sections">
+          ${SECTIONS.map((s, i) => html`<button key=${s} className=${i === active ? 'on' : ''} aria-label=${s} aria-current=${i === active} onClick=${() => go(i)}><i className="lab">${s}</i></button>`)}
+        </nav>
+        ${active !== 0 && html`<${Panel} active=${active} night=${night} lit=${lit} copy=${copyEmail} />`}
+        ${active === 0 && html`<div className="hint lab"><span>Scroll</span><i></i></div>`}
+        ${proj && html`
+          <div className="detail" role="dialog" aria-label=${proj.title}>
+            <button className="x lab" onClick=${() => setProj(null)} aria-label="Close">Close ✕</button>
+            <div className="lab" style=${{ opacity: 0.6 }}>Project</div>
+            <h3>${proj.title}</h3>
+            <p>${proj.desc}</p>
+            <a className="btn lab" href=${proj.repo} target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+          </div>`}
+        ${toast && html`<div className="toast lab" role="status">${toast}</div>`}
+      </div>`}
+    </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+  </script>
+</body>
+</html>
